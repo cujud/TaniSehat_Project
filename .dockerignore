@@ -1,0 +1,7 @@
+# Hanya kirim yang dibutuhkan image backend ke Docker (repo ini berisi folder Flutter besar)
+*
+!backend
+!deploy
+backend/.venv
+backend/**/__pycache__
+backend/*.db-journal

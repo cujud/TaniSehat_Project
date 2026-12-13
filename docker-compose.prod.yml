@@ -1,0 +1,45 @@
+# Letakkan di ROOT repo (sejajar dengan backend/, lib/, pubspec.yaml), bersama folder deploy/ dan .env
+name: tanisehat
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.backend
+      additional_contexts:
+        wheels: ./wheels
+    container_name: tanisehat-backend
+    restart: unless-stopped
+    environment:
+      TANI_SEHAT_TOKEN_SECRET: ${TANI_SEHAT_TOKEN_SECRET:?Isi TANI_SEHAT_TOKEN_SECRET di .env}
+    volumes:
+      - tanisehat_data:/data
+    expose:
+      - "8000"
+    networks: [tanisehat-network]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/db', timeout=5)"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  frontend:
+    image: nginx:1.27-alpine
+    container_name: tanisehat-frontend
+    restart: unless-stopped
+    volumes:
+      - ./web-build:/usr/share/nginx/html:ro
+      - ./deploy/nginx.frontend.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8020:80"   # hanya localhost; Nginx host yang membuka ke internet
+    depends_on:
+      - backend
+    networks: [tanisehat-network]
+
+volumes:
+  tanisehat_data:
+
+networks:
+  tanisehat-network:
+    driver: bridge
